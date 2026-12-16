@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smart College Timetable Generator</title>
+<meta name="description" content="Smart College Timetable Generator: build weekly timetables for many classes and teachers at once, with no teacher clashes and combined classes. Interval and lunch timings, validation, colour-coded views per class and per teacher, CSV export.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#1d2733;--mut:#667;--ac:#2c6fbb;--bd:#d5dbe2;--hd:#2c3e50;--err:#b00020;--ok:#1b7f3b;--in:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181d;--card:#1e242b;--tx:#e8edf2;--mut:#9aa6b2;--ac:#6aa9ec;--bd:#35404b;--hd:#0f2a44;--err:#ff7b8f;--ok:#5fd68a;--in:#14181d}}
+:root[data-theme="dark"]{--bg:#14181d;--card:#1e242b;--tx:#e8edf2;--mut:#9aa6b2;--ac:#6aa9ec;--bd:#35404b;--hd:#0f2a44;--err:#ff7b8f;--ok:#5fd68a;--in:#14181d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--hd);color:#fff;padding:14px 16px}header h1{margin:0;font-size:18px}header p{margin:2px 0 0;font-size:12px;opacity:.8}
+nav{display:flex;position:sticky;top:env(safe-area-inset-top,0px);background:var(--card);border-bottom:1px solid var(--bd);z-index:5}
+nav button{flex:1;padding:12px 4px;border:0;background:none;color:var(--mut);font-weight:600;font-size:14px;border-bottom:3px solid transparent}
+nav button.on{color:var(--ac);border-color:var(--ac)}
+main{max-width:980px;margin:auto;padding:12px}section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 2px}
+input[type=text],input[type=number],select{width:100%;padding:9px;border:1px solid var(--bd);border-radius:7px;background:var(--in);color:var(--tx);font-size:15px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.g .w{grid-column:1/-1}
+button.b{padding:10px 14px;border:0;border-radius:8px;background:var(--ac);color:#fff;font-weight:600;font-size:14px;margin:8px 6px 0 0}
+button.s{background:none;color:var(--ac);border:1px solid var(--ac)}button.x{background:none;border:0;color:var(--err);font-size:18px}
+.chips label{display:inline-flex;gap:5px;align-items:center;margin:4px 8px 4px 0;font-size:14px;color:var(--tx)}
+.cr{display:flex;gap:8px;align-items:center;margin-top:6px}.cr input{flex:1}
+.sub{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--bd)}.sub div{flex:1}.sub small{color:var(--mut)}
+.msg{white-space:pre-wrap;border-radius:8px;padding:10px;margin:10px 0;font-size:14px}.msg.ok{color:var(--ok);border:1px solid var(--ok)}.msg.er{color:var(--err);border:1px solid var(--err)}
+.sc{overflow-x:auto;border:1px solid var(--bd);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:max-content}th,td{border:1px solid var(--bd);padding:7px 6px;text-align:center;font-size:12.5px;min-width:112px}
+th{background:var(--hd);color:#fff;font-weight:600}th small{font-weight:400;opacity:.85}td.sj{color:#111}td.fr{background:#fff8dc;color:#888}td.iv{background:#e2efda;color:#444;font-weight:600}td.ln{background:#d9d9d9;color:#444;font-weight:600}
+td small{display:block;opacity:.75}pre{margin:0;font-size:12.5px;white-space:pre-wrap;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><h1>📅 Smart College Timetable Generator</h1><p>Many classes and teachers · no teacher clashes · combined classes</p></header>
+<nav><button class="on" data-t="s0">1 Classes</button><button data-t="s1">2 Subjects</button><button data-t="s2">3 Timings</button><button data-t="s3">4 Timetable</button></nav>
+<main>
+<section id="s0" class="on">
+ <div class="card"><b>Classes / departments</b> <small id="ccount" style="color:var(--mut)"></small><div id="clist"></div>
+  <label>Add class (one name, or several separated by commas)</label>
+  <div style="display:flex;gap:8px"><input type="text" id="newc" placeholder="e.g. IT, CSE, CSBS"><button class="b" id="addc" style="margin:0;white-space:nowrap">Add class</button></div>
+  <div class="msg er" id="e0" hidden></div></div>
+ <div class="card"><b>Teachers</b> <small id="tcount" style="color:var(--mut)"></small><div id="tlist"></div>
+  <label>Add teacher (one name, or several separated by commas)</label>
+  <div style="display:flex;gap:8px"><input type="text" id="newt" placeholder="e.g. Dr. Ravi Kumar, Ms. Priya Nair"><button class="b" id="addt" style="margin:0;white-space:nowrap">Add teacher</button></div>
+  <div class="msg er" id="e0t" hidden></div></div>
+</section>
+<section id="s1">
+ <div class="card"><div class="g">
+  <div class="w"><label>Subject name</label><input type="text" id="sn"></div>
+  <div><label>Subject code</label><input type="text" id="sc"></div>
+  <div><label>Periods / week</label><input type="number" id="sp" value="3" min="1"></div>
+  <div class="w"><label>Teacher</label><select id="st2"></select></div><div class="w"><label>Class</label><select id="scl"></select></div><div class="w"><label>Combined class (optional): tick 2 or more classes that attend this subject together, in one period, with one teacher</label><div class="chips" id="cmb"></div></div></div>
+  <button class="b" id="add">Add subject</button><button class="b s" id="sample">Load sample</button><button class="b s" id="clr">Remove all</button>
+  <div class="msg er" id="e1" hidden></div></div>
+ <div class="card"><b id="tot"></b><div id="tw" style="font-size:12.5px;color:var(--mut)"></div><div id="list"></div></div>
+</section>
+<section id="s2">
+ <div class="card"><b>Working days</b><div class="chips" id="days"></div></div>
+ <div class="card"><div class="g">
+  <div><label>Periods per day (1-12)</label><input type="number" id="ppd" value="8"></div>
+  <div><label>Period duration (min)</label><input type="number" id="dur" value="45"></div>
+  <div><label>College start (HH:MM)</label><input type="text" id="st" value="09:00"></div>
+  <div><label>College end (HH:MM)</label><input type="text" id="en" value="16:00"></div>
+  <div><label>Interval after period no. (0 = none)</label><input type="number" id="ia" value="2"></div>
+  <div><label>Interval duration (min)</label><input type="number" id="im" value="15"></div>
+  <div><label>Lunch after period no. (0 = none)</label><input type="number" id="la" value="4"></div>
+  <div><label>Lunch duration (min)</label><input type="number" id="lm" value="45"></div>
+  <div class="w"><label>Reserved free periods (optional, e.g. Sat:5, Sat:6)</label><input type="text" id="free"></div></div>
+  <button class="b s" id="prev">Preview time slots</button><div class="msg er" id="e2" hidden></div><pre id="pv"></pre></div>
+</section>
+<section id="s3">
+ <button class="b" id="gen">Generate / Regenerate</button><button class="b s" id="csv">Save as CSV</button>
+ <label style="display:inline-flex;gap:6px;align-items:center;margin-left:6px"><input type="checkbox" id="tch" checked> Show teacher</label>
+ <select id="vw" style="margin-top:8px"></select>
+ <div class="msg" id="e3" hidden></div><div id="vt" style="font-weight:600;margin:6px 0"></div><div class="sc" id="out"></div>
+</section>
+</main>
+<script>
+const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],$=i=>document.getElementById(i);
+let subs=[],tt=null,used=[],cfg=null,cls=[];
+const fmt=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const show=(el,t,c)=>{el.hidden=!t;el.textContent=t||"";if(c)el.className="msg "+c};
+const rnd=()=>Math.random();
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const num=(v,l)=>{if(!/^\d+$/.test(String(v).trim()))throw l+" must be a whole number.";return +v};
+const tm=(v,l)=>{const m=/^(\d{1,2}):(\d{2})$/.exec(v.trim());if(!m||+m[1]>23||+m[2]>59)throw l+" must be 24-hour HH:MM, e.g. 09:00.";return +m[1]*60+ +m[2]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---------- tabs ----------
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll("nav button,section").forEach(e=>e.classList.remove("on"));
+ b.classList.add("on");$(b.dataset.t).classList.add("on");
+ if(b.dataset.t=="s3"&&!tt)generate();});
+$("days").innerHTML=DAYS.map((d,i)=>`<label><input type="checkbox" id="d_${d}" ${i<5?"checked":""}>${d.slice(0,3)}</label>`).join("");
+
+// ---------- classes, teachers, subjects ----------
+const tk=s=>s.teacher.trim().toLowerCase(),dupe=(l,v,i)=>l.some((x,j)=>j!=i&&x.toLowerCase()==v.toLowerCase());
+let classList=["IT","CSE","CSBS","Cyber Security","AIML","ADS"],teacherList=[],inc={},gid=0;
+function classNames(){if(!classList.length)throw"Add at least one class in the Classes tab.";return[...classList]}
+function units(S){const m={},U=[];S.forEach(s=>{if(s.grp)(m[s.grp]=m[s.grp]||{p:s.p,m:[]}).m.push(s);else U.push({p:s.p,m:[s]})});return U.concat(Object.values(m))}
+function loads(){const T={};units(subs).forEach(u=>{const k=tk(u.m[0]);T[k]=(T[k]||0)+u.p});return T}
+function refresh(){renderClasses();renderTeachers();renderSubs()}
+function renderClasses(){$("ccount").textContent="("+classList.length+")";
+ const opt=v=>'<option value="">In-charge: none</option>'+teacherList.map(t=>`<option${t==v?" selected":""}>${esc(t)}</option>`).join("");
+ $("clist").innerHTML=classList.map((n,i)=>`<div class="cr"><input type="text" value="${esc(n)}" data-i="${i}"><select data-c="${i}" style="flex:1">${opt(inc[n]||"")}</select><button class="x" data-r="${i}">✕</button></div>`).join("");
+ $("clist").querySelectorAll("input").forEach(e=>e.onchange=()=>{const i=+e.dataset.i,v=e.value.trim(),o=classList[i];
+  if(!v||dupe(classList,v,i)){show($("e0"),v?`A class named '${v}' already exists.`:"Class name cannot be empty.","er");e.value=o;return}
+  show($("e0"));classList[i]=v;if(inc[o]){inc[v]=inc[o];delete inc[o]}subs.forEach(s=>{if(s.cls==o)s.cls=v});refresh()});
+ $("clist").querySelectorAll("select").forEach(e=>e.onchange=()=>{inc[classList[+e.dataset.c]]=e.value});
+ $("clist").querySelectorAll("button").forEach(b=>b.onclick=()=>{const n=classList.splice(+b.dataset.r,1)[0];delete inc[n];subs=subs.filter(s=>s.cls!=n);show($("e0"),`Removed ${n} and its subjects.`,"ok");refresh()})}
+function renderTeachers(){const L=loads();$("tcount").textContent="("+teacherList.length+")";
+ $("tlist").innerHTML=teacherList.map((n,i)=>`<div class="cr"><input type="text" value="${esc(n)}" data-i="${i}"><small style="color:var(--mut);white-space:nowrap">${L[n.toLowerCase()]||0} periods/wk</small><button class="x" data-r="${i}">✕</button></div>`).join("");
+ $("tlist").querySelectorAll("input").forEach(e=>e.onchange=()=>{const i=+e.dataset.i,v=e.value.trim(),o=teacherList[i];
+  if(!v||dupe(teacherList,v,i)){show($("e0t"),v?`A teacher named '${v}' already exists.`:"Teacher name cannot be empty.","er");e.value=o;return}
+  show($("e0t"));subs.forEach(s=>{if(tk(s)==o.toLowerCase())s.teacher=v});Object.keys(inc).forEach(k=>{if(inc[k]==o)inc[k]=v});teacherList[i]=v;refresh()});
+ $("tlist").querySelectorAll("button").forEach(b=>b.onclick=()=>{const n=teacherList[+b.dataset.r];
+  if(subs.some(s=>tk(s)==n.toLowerCase())){show($("e0t"),`${n} still teaches subjects. Delete those subjects first.`,"er");return}
+  teacherList.splice(+b.dataset.r,1);Object.keys(inc).forEach(k=>{if(inc[k]==n)inc[k]=""});show($("e0t"));refresh()})}
+function addNames(inp,list,max,msg,what){const t=$(inp).value.split(",").map(x=>x.trim()).filter(Boolean);
+ if(!t.length){show($(msg),`Type a ${what} name first.`,"er");return}
+ for(const n of t)if(dupe(list,n,-1)||t.filter(x=>x.toLowerCase()==n.toLowerCase()).length>1){show($(msg),`A ${what} named '${n}' already exists.`,"er");return}
+ if(list.length+t.length>max){show($(msg),`You can have at most ${max} ${what}s.`,"er");return}
+ list.push(...t);$(inp).value="";show($(msg));refresh()}
+$("addc").onclick=()=>addNames("newc",classList,30,"e0","class");$("addt").onclick=()=>addNames("newt",teacherList,100,"e0t","teacher");
+$("newc").onkeydown=e=>{if(e.key=="Enter")$("addc").onclick()};$("newt").onkeydown=e=>{if(e.key=="Enter")$("addt").onclick()};
+function renderSubs(){const cs=$("scl").value,ct=$("st2").value,on=new Set([...$("cmb").querySelectorAll("input:checked")].map(e=>e.value));
+ $("scl").innerHTML='<option value="*">All classes (separately)</option>'+classList.map(n=>`<option>${esc(n)}</option>`).join("");
+ if(cs=="*"||classList.includes(cs))$("scl").value=cs;
+ $("st2").innerHTML=teacherList.length?teacherList.map(n=>`<option>${esc(n)}</option>`).join(""):'<option value="">Add teachers first</option>';
+ if(teacherList.includes(ct))$("st2").value=ct;
+ $("cmb").innerHTML=classList.map(n=>`<label><input type="checkbox" value="${esc(n)}"${on.has(n)?" checked":""}>${esc(n)}</label>`).join("");
+ const U=units(subs),L=loads();
+ $("tot").textContent=`Subjects: ${U.length} | Classes: ${classList.length} | Teachers: ${teacherList.length} | Class periods/week: ${subs.reduce((a,s)=>a+s.p,0)}`;
+ $("tw").textContent=teacherList.length?"Teacher workload (periods/week): "+teacherList.map(n=>n+" "+(L[n.toLowerCase()]||0)).join(" · "):"";
+ $("list").innerHTML=U.map((u,i)=>`<div class="sub"><div><b>${esc(u.m[0].name)}</b> (${esc(u.m[0].code)}) · ${esc(u.m.map(e=>e.cls).join(" + "))}${u.m.length>1?" · <i>combined</i>":""}<br><small>${esc(u.m[0].teacher)} · ${u.p} periods/week</small></div><button class="x" data-i="${i}">✕</button></div>`).join("");
+ $("list").querySelectorAll("button").forEach(b=>b.onclick=()=>{const u=U[+b.dataset.i];subs=subs.filter(e=>!u.m.includes(e));refresh()})}
+$("add").onclick=()=>{try{
+ const b={name:$("sn").value.trim(),code:$("sc").value.trim().toUpperCase(),teacher:$("st2").value,p:num($("sp").value,"Periods per week")};
+ if(!b.name||!b.code)throw "Subject name and code are required.";
+ if(!b.teacher)throw "Choose a teacher. Add teachers first in the Classes tab.";
+ if(b.p<1)throw "Periods per week must be at least 1.";
+ const ck=[...$("cmb").querySelectorAll("input:checked")].map(e=>e.value);
+ if(ck.length==1)throw "To combine classes, tick at least two. Or untick it and choose one class above.";
+ const t=ck.length?ck:$("scl").value=="*"?classNames():[$("scl").value];if(!t.length||!t[0])throw "Choose a class.";
+ for(const c of t){if(subs.some(x=>x.cls==c&&x.code==b.code))throw `Subject code '${b.code}' already exists in ${c}.`;
+  if(subs.some(x=>x.cls==c&&x.name.toLowerCase()==b.name.toLowerCase()))throw `'${b.name}' already exists in ${c}.`}
+ const g=ck.length?"G"+(++gid):undefined;t.forEach(c=>subs.push({...b,cls:c,grp:g}));
+ ["sn","sc"].forEach(i=>$(i).value="");$("sp").value=3;$("cmb").querySelectorAll("input").forEach(e=>e.checked=false);show($("e1"));refresh();
+}catch(e){show($("e1"),e,"er")}};
+$("sample").onclick=()=>{try{const N=classNames(),n=N.length,out=[],T=["Dr. Ravi Kumar","Prof. Anita Sharma","Dr. Meena Iyer","Ms. Priya Nair","Mr. Arun Prakash","Dr. Kavitha Rao","Mr. Suresh Babu","Ms. Lakshmi Devi"],
+  M=["Dr. Karthik Raja","Dr. Deepa Menon","Prof. Vimal Das"],E=["Ms. Nisha Paul","Ms. Revathi S","Ms. Janani K"],
+  pn=(B,k)=>B[k%B.length]+(k>=B.length?" "+(Math.floor(k/B.length)+1):""),
+  own=[["Data Structures","DS",5],["Database Systems","DB",4],["Operating Systems","OS",4],["Computer Networks","CN",4]];
+ N.forEach((c,i)=>own.forEach(([nm,cd,p],j)=>out.push({name:nm,code:cd+(101+i),teacher:pn(T,(i+j)%(n+2)),p,cls:c})));
+ const pairs=st=>{const r=[];for(let i=st;i<n;i+=2)r.push(i+1<n?[i,i+1]:[i]);return st?[[0],...r]:r};
+ [["Mathematics","MA101",4,0,M],["English","EN101",3,1,E]].forEach(([nm,cd,p,st,B])=>pairs(st).forEach((g,k)=>{const id=g.length>1?"G"+(++gid):undefined;
+  g.forEach(x=>out.push({name:nm,code:cd,teacher:pn(B,k),p,cls:N[x],grp:id}))}));
+ subs=out;inc={};N.forEach((c,i)=>inc[c]=pn(T,i%(n+2)));
+ out.forEach(s=>{if(!teacherList.some(t=>t.toLowerCase()==tk(s)))teacherList.push(s.teacher)});show($("e1"));refresh()}catch(e){show($("e1"),e,"er")}};
+$("clr").onclick=()=>{subs=[];refresh()};
+
+// ---------- configuration ----------
+function readConfig(){
+ const c={days:DAYS.filter(d=>$("d_"+d).checked),ppd:num($("ppd").value,"Periods per day"),dur:num($("dur").value,"Period duration"),
+  start:tm($("st").value,"Start time"),end:tm($("en").value,"End time"),ia:num($("ia").value,"Interval after period"),im:num($("im").value,"Interval duration"),
+  la:num($("la").value,"Lunch after period"),lm:num($("lm").value,"Lunch duration"),free:new Set()};
+ if(!c.days.length)throw "Select at least one working day.";
+ if(c.ppd<1||c.ppd>12)throw "Periods per day must be between 1 and 12.";
+ if(c.dur<10||c.dur>180)throw "Period duration must be between 10 and 180 minutes.";
+ if(c.la>=c.ppd||c.ia>=c.ppd)throw "Lunch and interval must come after a period from 1 to (periods per day - 1), or 0 for none.";
+ if(!c.la)c.lm=0;if(!c.ia)c.im=0;
+ if(c.la&&(c.lm<5||c.lm>120))throw "Lunch duration must be between 5 and 120 minutes.";
+ if(c.ia&&(c.im<5||c.im>60))throw "Interval duration must be between 5 and 60 minutes.";
+ if(c.ia&&c.ia==c.la)throw "The interval and lunch cannot both come after the same period.";
+ if(c.start>=c.end)throw "Start time must be earlier than end time.";
+ const e=c.start+c.ppd*c.dur+c.lm+c.im;
+ if(e>c.end)throw `${c.ppd} periods plus interval and lunch finish at ${fmt(e)}, after the college end time ${fmt(c.end)}. Reduce periods, duration or breaks, or move the end time later.`;
+ for(const t of $("free").value.split(/[,;]/).map(s=>s.trim()).filter(Boolean)){
+  const [d,p]=t.split(":").map(s=>s.trim()),day=DAYS.find(x=>d&&d.length>=3&&x.toLowerCase().startsWith(d.toLowerCase()));
+  if(!day||!/^\d+$/.test(p||""))throw `Free period '${t}' must look like Sat:5 (day:period).`;
+  if(!c.days.includes(day))throw `Free period '${t}' is on a day that is not a working day.`;
+  if(+p<1||+p>c.ppd)throw `Free period '${t}' is outside periods 1-${c.ppd}.`;
+  c.free.add(day+":"+ +p);}
+ c.end=e;return c;
+}
+function slots(c){const s=[];let t=c.start;
+ for(let p=1;p<=c.ppd;p++){s.push({k:"p",a:t,b:t+c.dur,n:p});t+=c.dur;
+  if(p==c.ia){s.push({k:"i",a:t,b:t+c.im});t+=c.im}
+  if(p==c.la){s.push({k:"l",a:t,b:t+c.lm});t+=c.lm}}return s}
+const avail=(c,d)=>{const r=[];for(let p=1;p<=c.ppd;p++)if(!c.free.has(d+":"+p))r.push(p);return r};
+$("prev").onclick=()=>{try{const c=readConfig();show($("e2"));
+ const cap=c.days.reduce((a,d)=>a+avail(c,d).length,0);
+ $("pv").textContent=`Teaching slots per week: ${cap}\n\n`+slots(c).map(s=>(s.k=="p"?"Period "+s.n:s.k=="i"?"Interval":"Lunch").padEnd(10)+fmt(s.a)+" - "+fmt(s.b)).join("\n");
+}catch(e){show($("e2"),e,"er");$("pv").textContent=""}};
+
+// ---------- scheduler (all classes + teachers together) ----------
+function problems(S,c,names){const P=[];if(!S.length)return["No subjects entered. Add at least one subject."];
+ const usable=c.days.filter(d=>avail(c,d).length).length,cap=c.days.reduce((a,d)=>a+avail(c,d).length,0);
+ S.forEach(s=>{if(!names.includes(s.cls))P.push(`'${s.name}' belongs to '${s.cls}', which is not in the class list. Delete it or add that class.`)});
+ names.forEach(n=>{const L=S.filter(s=>s.cls==n);if(!L.length)P.push(`${n} has no subjects. Add subjects for it.`);
+  L.forEach(s=>{if(s.p>usable)P.push(`'${s.name}' (${n}) needs ${s.p} periods per week, but there are only ${usable} usable working day(s) and a subject may appear only once per day. Reduce it to ${usable} or fewer, or add working days.`)});
+  const t=L.reduce((a,s)=>a+s.p,0);if(t>cap)P.push(`${n} needs ${t} periods per week but has only ${cap} slots. Reduce its periods by at least ${t-cap}, or add working days / periods per day.`)});
+ const T={};units(S).forEach(u=>{const k=tk(u.m[0]);T[k]=T[k]||{n:u.m[0].teacher,p:0};T[k].p+=u.p});
+ Object.values(T).forEach(t=>{if(t.p>cap)P.push(`${t.n} teaches ${t.p} periods per week, but one teacher can only be in one place at a time, so at most ${cap} periods fit. Give some subjects to another teacher, combine classes, or reduce periods.`)});
+ return P}
+function assign(U,c,names){const rem={},tl={},D={}; // step 1: pick the days for every subject (combined classes share the same days)
+ names.forEach(n=>{rem[n]={};c.days.forEach(d=>rem[n][d]=avail(c,d).length)});c.days.forEach(d=>D[d]=[]);
+ const mr=(u,d)=>Math.min(...u.m.map(e=>rem[e.cls][d]));
+ for(const u of [...U].sort((a,b)=>b.m.length-a.m.length||b.p-a.p||rnd()-.5)){const k=tk(u.m[0]);tl[k]=tl[k]||{};
+  const ch=c.days.filter(d=>mr(u,d)>0&&(tl[k][d]||0)<avail(c,d).length).map(d=>[d,rnd()])
+   .sort((x,y)=>mr(u,y[0])-mr(u,x[0])||(tl[k][x[0]]||0)-(tl[k][y[0]]||0)||x[1]-y[1]).map(x=>x[0]).slice(0,u.p);
+  if(ch.length<u.p)return null;ch.forEach(d=>{D[d].push(u);u.m.forEach(e=>rem[e.cls][d]--);tl[k][d]=(tl[k][d]||0)+1})}
+ return D}
+function placeDay(d,D,c,use){const per=avail(c,d),items=D[d].map(u=>({u,k:tk(u.m[0])})),tl={},cc={}; // step 2: periods for one day
+ items.forEach(it=>{tl[it.k]=(tl[it.k]||0)+1;it.u.m.forEach(e=>cc[e.cls]=(cc[e.cls]||0)+1)});
+ for(let g=0;g<=per.length;g++)for(let at=0;at<15;at++){ // g = gap periods allowed (0 = compact day)
+  shuf(items);items.sort((a,b)=>b.u.m.length-a.u.m.length||tl[b.k]-tl[a.k]);
+  const taken=new Set(),busy=new Set(),out=[];let nodes=0;
+  const dfs=i=>{if(i==items.length)return true;if(++nodes>3000)return false;const{u,k}=items[i],lim=Math.min(...u.m.map(e=>cc[e.cls]))+g;
+   const cand=per.slice(0,lim).filter(p=>!busy.has(k+"|"+p)&&u.m.every(e=>!taken.has(e.cls+"|"+p)))
+    .map(p=>[p,u.m.reduce((a,e)=>a+3*(use[e.cls+"|"+e.code][p]||0),0)+rnd()]).sort((x,y)=>x[1]-y[1]);
+   for(const[p]of cand){u.m.forEach(e=>taken.add(e.cls+"|"+p));busy.add(k+"|"+p);out[i]=p;if(dfs(i+1))return true;u.m.forEach(e=>taken.delete(e.cls+"|"+p));busy.delete(k+"|"+p)}
+   return false};
+  if(dfs(0))return items.map((it,i)=>({u:it.u,p:out[i]}))}
+ return null}
+function validate(G,S,c,names){const I=[],n={},busy={},gp={};
+ for(const cl of names)for(const d of c.days){const row=G[cl][d],seen=new Set();
+  row.forEach((s,i)=>{if(!s)return;
+   if(c.free.has(d+":"+(i+1)))I.push(`${cl} ${d} Period ${i+1} is reserved free but holds ${s.name}.`);
+   if(seen.has(s.code))I.push(`${s.name} appears more than once on ${d} in ${cl}.`);seen.add(s.code);
+   n[cl+"|"+s.code]=(n[cl+"|"+s.code]||0)+1;
+   if(row[i+1]&&row[i+1].code==s.code)I.push(`${s.name} is in consecutive periods on ${d} in ${cl}.`);
+   const key=tk(s)+"|"+d+"|"+i,o=busy[key];if(o&&!(s.grp&&o.grp==s.grp))I.push(`${s.teacher} is in both ${o.cl} and ${cl} on ${d} Period ${i+1}.`);busy[key]={cl,grp:s.grp};
+   if(s.grp){const k=s.grp+"|"+d;if(gp[k]===undefined)gp[k]=i;else if(gp[k]!=i)I.push(`Combined subject ${s.name} is not in the same period for all its classes on ${d}.`)}})}
+ S.forEach(s=>{const g=n[s.cls+"|"+s.code]||0;if(g!=s.p)I.push(`${s.name} (${s.cls}) should have ${s.p} periods but has ${g}.`)});return I}
+
+// ---------- generate + display ----------
+function generate(){try{
+ const c=readConfig(),names=classNames(),S=subs.map(s=>({...s})),P=problems(S,c,names);if(P.length)throw P;
+ const U=units(S);let res=null;
+ for(let at=0;at<40&&!res;at++){const D=assign(U,c,names);if(!D)continue;
+  const use={},G={};S.forEach(s=>use[s.cls+"|"+s.code]={});
+  names.forEach(n=>{G[n]={};c.days.forEach(d=>G[n][d]=Array(c.ppd).fill(null))});let ok=true;
+  for(const d of c.days){const r=placeDay(d,D,c,use);if(!r){ok=false;break}
+   r.forEach(({u,p})=>u.m.forEach(e=>{G[e.cls][d][p-1]=e;const x=use[e.cls+"|"+e.code];x[p]=(x[p]||0)+1}))}
+  if(ok)res=G}
+ if(!res)throw["Could not find a clash-free arrangement. Teachers are probably too busy at the same times. Reduce periods for the busiest teacher, give a subject to another teacher, combine classes, or add periods per day."];
+ const I=validate(res,S,c,names);if(I.length)throw["Validation failed:",...I];
+ tt=res;used=S;cfg=c;cls=names;fillView();
+ show($("e3"),`Timetable generated and validated.\n- ${names.length} class(es), ${new Set(S.map(tk)).size} teacher(s), ${U.length} subjects (${U.filter(u=>u.m.length>1).length} combined).\n- No teacher is in two places at the same time.\n- No subject repeats on a day or in consecutive periods.\nUse the View menu to switch between classes and teachers. Tap Regenerate for a new arrangement.`,"ok");draw();
+}catch(e){tt=null;$("out").innerHTML="";$("vt").textContent="";show($("e3"),(Array.isArray(e)?e:[e]).map(x=>"• "+x).join("\n\n"),"er")}}
+function fillView(){const cur=$("vw").value,T={};used.forEach(s=>T[tk(s)]=T[tk(s)]||s.teacher);
+ const o=cls.map(n=>["C|"+n,n]).concat(Object.entries(T).map(([k,v])=>["T|"+k,"Teacher: "+v]));
+ $("vw").innerHTML=o.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");
+ $("vw").value=o.some(x=>x[0]==cur)?cur:o[0][0]}
+function rows(sep){const sl=slots(cfg),v=$("vw").value,t=v[0],id=v.slice(2),th=$("tch").checked,codes=[...new Set(used.map(s=>s.code))],nm=s=>s.name+" ("+s.code+")";
+ return{head:sl.map(s=>(s.k=="p"?"Period "+s.n:s.k=="i"?"Interval":"Lunch")+sep+fmt(s.a)+" - "+fmt(s.b)),
+  body:cfg.days.map(d=>sl.map(s=>{if(s.k=="i")return{t:"INTERVAL",c:"iv"};if(s.k=="l")return{t:"LUNCH BREAK",c:"ln"};
+   if(t=="C"){const x=tt[id][d][s.n-1];if(!x)return{t:"FREE",c:"fr"};
+    const w=x.grp?used.filter(e=>e.grp==x.grp&&e.cls!=x.cls).map(e=>e.cls):[];
+    return{t:nm(x)+(th?sep+x.teacher:"")+(w.length?sep+"with "+w.join(", "):""),c:"sj",h:codes.indexOf(x.code)*47%360}}
+   const cs=cls.filter(cl=>{const x=tt[cl][d][s.n-1];return x&&tk(x)==id});
+   return cs.length?{t:cs.join(" + ")+sep+nm(tt[cs[0]][d][s.n-1]),c:"sj",h:cls.indexOf(cs[0])*97%360}:{t:"FREE",c:"fr"}}))}}
+function draw(){if(!tt)return;const{head,body}=rows("|"),v=$("vw").value,id=v.slice(2);
+ $("vt").textContent=v[0]=="C"?id+(inc[id]?" · Class in-charge: "+inc[id]:""):"Teacher timetable: "+((used.find(s=>tk(s)==id)||{}).teacher||id);
+ $("out").innerHTML="<table><tr><th>Day</th>"+head.map(h=>{const[a,b]=h.split("|");return`<th>${esc(a)}<br><small>${b}</small></th>`}).join("")+"</tr>"+
+ body.map((r,i)=>`<tr><th>${cfg.days[i].slice(0,3)}</th>`+r.map(x=>{const p=x.t.split("|");
+  return`<td class="${x.c}"${x.h===undefined?"":` style="background:hsl(${x.h} 65% 85%)"`}>${esc(p[0])}${p.slice(1).map(z=>`<small>${esc(z)}</small>`).join("")}</td>`}).join("")+"</tr>").join("")+"</table>"}
+$("gen").onclick=generate;$("tch").onchange=draw;$("vw").onchange=draw;
+$("csv").onclick=()=>{
+ if(!tt){show($("e3"),"Generate a timetable first.","er");return}
+ const{head,body}=rows(" | "),q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ const text="\ufeff"+[["Day",...head],...body.map((r,i)=>[cfg.days[i],...r.map(x=>x.t)])].map(r=>r.map(q).join(",")).join("\r\n");
+ let name="timetable";try{name=$("vw").selectedOptions[0].text.replace(/[^\w]+/g,"_")}catch(e){}
+ try{const url=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");
+  a.href=url;a.download=name+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+ catch(e){show($("e3"),"Could not save the file in this browser.","er")}};
+refresh();
+</script>
+</body>
+</html>
